@@ -1,96 +1,85 @@
 const WebSocket = require('ws');
-const winston = require('winston');
-const config = require('./config'); // Assuming your config file is in the same directory
-
-// Create a Winston logger (optional, for server-side logging)
-const logger = winston.createLogger({
-  level: 'info',
-  format: winston.format.json(),
-  transports: [
-    new winston.transports.Console({
-      handleExceptions: true,
-    }),
-    new winston.transports.File({ filename: 'server-error.log', level: 'error' }),
-    new winston.transports.File({ filename: 'server-combined.log' }),
-  ],
-});
-
-// WebSocket Server Setup
-const wss = new WebSocket.Server({
-  port: config.Servers.Server.Listener.port,
-  host: config.Servers.Server.Listener.ip,
-});
-
-// Handle WebSocket Connections
-wss.on('connection', (ws) => {
-  console.log('Client connected');
-  logger.info('Client connected');
-
-  // Handle incoming messages from clients
-  ws.on('message', (message) => {
-    console.log(`Received message => ${message}`);
-    logger.info(`Received message => ${message}`);
-
-    try {
-      const jsonData = JSON.parse(message);
-      switch (jsonData.Command) {
-        case 'start':
-          handleStartCommand(jsonData);
-          break;
-        case 'scanNextFinger':
-          handleScanNextFingerCommand(jsonData);
-          break;
-        case 'stop':
-          handleStopCommand();
-          break;
-        default:
-          console.log('Unknown command received');
-          logger.info('Unknown command received');
-      }
-    } catch (error) {
-      console.error('Error parsing JSON:', error);
-      logger.error(`Error parsing JSON: ${error.message}`);
-    }
-  });
-
-  // Handle errors
-  ws.on('error', (error) => {
-    console.error('Error occurred:', error);
-    logger.error(`Error occurred (Code: ${error.code}): ${error.message}`);
-  });
-
-  // Handle connection close
-  ws.on('close', () => {
-    console.log('Client disconnected');
-    logger.info('Client disconnected');
-  });
-});
-
-// Command Handlers
-function handleStartCommand(data) {
-  console.log('Start command received with configuration:', data.Configuration);
-  logger.info('Start command received with configuration:', data.Configuration);
-  // Implement your start command logic here
-  // For demonstration, send a mock response back to the client
-  const response = {
-    scanQuality: 90, // Mock scan quality
+ 
+const ws = new WebSocket('ws://localhost:2017/Fingerenrolment');
+ 
+ws.on('open', () => {
+  console.log('[Connected]');
+ 
+  // Step 1: Connect
+  const connectCommand = {
+    SessionID: 'session-001',
+    Command: 'connect'
   };
-  ws.send(JSON.stringify(response));
-}
+  ws.send(JSON.stringify(connectCommand));
+});
+ 
+ws.on('message', (data) => {
+  const message = JSON.parse(data.toString());
+  console.log('[Received]:', message);
 
-function handleScanNextFingerCommand(data) {
-  console.log('Scan next finger command received for finger:', data.Finger);
-  logger.info('Scan next finger command received for finger:', data.Finger);
-  // Implement your scan next finger command logic here
-  // For demonstration, send a mock response back to the client
-  const response = {
-    fingerprint: 'Mock Fingerprint Data', // Mock fingerprint data
-  };
-  ws.send(JSON.stringify(response));
-}
+  // Step 2: Once connected, start enrolment
+  
+  if (message.State === 'connected') {
+    setTimeout(() => {
+      const startCommand = {
+        SessionID: 'session-001',
+        Command: 'start',
+        Configuration: {
+          Version: '3.1.0',
+          QualityAlgorithm: 'nfiq2',
+          DuplicateCheck: true,
+          SequenceCheck: false,
+          UseImageService: false,
+          ImageServiceUrl: '',
+          Sequences: [
+            {
+              ImpressionType: 'LivescanPlain',
+              Positions: [1] // Right Thumb
+            }
+          ],
+          DeviceSettings: {
+            Name: 'ZF1',
+            UseLEDs: true,
+            FakeDetection: false,
+            Contamination: false
+          },
+          EnrolmentSettings: {
+            ControlFingerThreshold: 20,
+            Plain: {
+              DuplicationThreshold: 30,
+              ShowBoundingBox: true,
+              ShowInformationinBox: true,
+              MaxDuration: 10,
+              MaxQualityThumb: 40,
+              MinQualityThumb: 30
+            }
+          }
+        }
+      };
 
-function handleStopCommand() {
-  console.log('Stop command received');
-  logger.info('Stop command received');
-  // Implement your stop command logic here
-}
+      ws.send(JSON.stringify(startCommand));
+      console.log('[Sent]: start command');
+    }, 1000);
+  }
+
+
+  // Optional: handle specific events like completed
+  if (message.State === 'enrolment:completed') {
+    console.log('[Enrolment Complete!]');
+
+    // You could disconnect here
+    const disconnectCommand = {
+      SessionID: 'session-001',
+      Command: 'disconnect'
+    };
+    ws.send(JSON.stringify(disconnectCommand));
+  }
+});
+ 
+ws.on('error', (err) => {
+  console.error('[WebSocket Error]:', err.message);
+});
+ 
+ws.on('close', () => {
+  console.log('[WebSocket Closed]');
+});
