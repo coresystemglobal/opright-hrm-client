@@ -1,3 +1,4 @@
+
 const WebSocket = require('ws');
 const fs = require('fs');
 const path = require('path');
@@ -5,6 +6,7 @@ const axios = require('axios');
 const { execSync } = require('child_process');
 
 // Ensure images directory exists
+const QUALITY_THRESHOLD = 60;
 const IMAGES_DIR = path.join(__dirname, 'images');
 const TEMPLATES_DIR = path.join(__dirname, 'templates');
 const isoFilePath = path.join(__dirname, 'iso')
@@ -27,35 +29,9 @@ if (!fs.existsSync(dir)) {
 }
 });
 
-async function convertToISO() {
-  const imagePath = getLatestPngImage();
-  const base64Input = getBase64Image(imagePath);
-
-  try {
-    const response = await axios.post('http://localhost:8080/convert', {
-      input: base64Input,
-      inputType: 'PNG',    // or 'WSQ', if that’s what your image is
-      outputType: 'ISO'      // or 'ANSI', depending on what you need
-    }, {
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
-
-    const base64Output = response.data.output;
-    if (!base64Output) throw new Error('No output in API response');
-
-    const outputPath = path.join(TEMPLATES_DIR, `fingerprint-${Date.now()}.iso`);
-    fs.writeFileSync(outputPath, Buffer.from(base64Output, 'base64'));
-
-    console.log(`[✅ ISO template saved]: ${outputPath}`);
-  } catch (error) {
-    console.error('[❌ API conversion failed]:', error.message || error);
-  }
-}
 
 // Run the conversion
-convertToISO();
+// convertToISO();
 
 /**
  * Save base64 image as PNG
@@ -63,41 +39,18 @@ convertToISO();
  * @param {string} [customPath] - Optional custom path, defaults to standard path
  * @returns {Buffer} - Image buffer
  */
-// function saveBase64AsPng(base64Str, customPath = null) {
-// // Remove data URL prefix if present
-// const base64Data = base64Str.replace(/^data:image\/\w+;base64,/, '');
 
-// // Create buffer from base64
-// const buffer = Buffer.from(base64Data, 'base64');
-
-// // Determine file path
-// const filePath = customPath || path.join(IMAGES_DIR, `fingerprint-${Date.now()}.png`);
-
-// try {
-//   // Write buffer to file
-//   fs.writeFileSync(filePath, buffer);
-//   console.log(`[✅ Saved PNG]: ${filePath}`);
-//   return buffer;
-// } catch (error) {
-//   console.error('[❌ PNG Save Error]:', error);
-//   return null;
-// }
-// }
 function saveBase64AsPng(base64Str, customPath = null) {
-  // Check if base64 string is valid
-  if (!base64Str || base64Str.length < 50) {
-    console.error('[❌ Invalid Base64 Image]');
-    return null;
-  }
+//   // Check if base64 string is valid
+//   if (!base64Str || base64Str.length < 50) {
+//     console.error('[❌ Invalid Base64 Image]');
+//     return null;
+//   }
 
-  // Remove data URL prefix if present
   const base64Data = base64Str.replace(/^data:image\/jpeg;base64,/i, '');
   
   try {
-    // Create buffer from base64
     const buffer = Buffer.from(base64Data, 'base64');
-    
-    // Determine file path
     const filePath = customPath || path.join(__dirname, 'images', `fingerprint-${Date.now()}.png`);
     
     // Ensure directory exists
@@ -109,6 +62,8 @@ function saveBase64AsPng(base64Str, customPath = null) {
     // Write buffer to file
     fs.writeFileSync(filePath, buffer);
     console.log(`[✅ Saved PNG]: ${filePath}`);
+    // // Run the conversion
+    // convertToISO();
     return buffer;
   } catch (error) {
     console.error('[❌ PNG Save Error]:', error);
@@ -125,25 +80,25 @@ function saveBase64AsPng(base64Str, customPath = null) {
  */
 function saveISOBuffer(templateData, position = 1) {
 // Ensure templateData is a buffer
-const buffer = Buffer.isBuffer(templateData) 
-  ? templateData 
-  : Buffer.from(templateData);
+  const buffer = Buffer.isBuffer(templateData) 
+    ? templateData 
+    : Buffer.from(templateData);
 
-// Create unique filename with timestamp and position
-const isoFilePath = path.join(
-  TEMPLATES_DIR, 
-  `fingerprint-pos-${position}-${Date.now()}.iso`
-);
+  // Create unique filename with timestamp and position
+  const isoFilePath = path.join(
+    TEMPLATES_DIR, 
+    `fingerprint-pos-${position}-${Date.now()}.iso`
+  );
 
-try {
-  // const saveISOBuffer
-  fs.writeFileSync(isoFilePath, buffer);
-  console.log(`[✅ Saved ISO Template]: ${isoFilePath}`);
-  return isoFilePath;
-} catch (error) {
-  console.error('[❌ ISO Save Error]:', error);
-  return null;
-}
+  try {
+    // const saveISOBuffer
+    fs.writeFileSync(isoFilePath, buffer);
+    console.log(`[✅ Saved ISO Template]: ${isoFilePath}`);
+    return isoFilePath;
+  } catch (error) {
+    console.error('[❌ ISO Save Error]:', error);
+    return null;
+  }
 }
 
 // WebSocket Connection Setup
@@ -161,7 +116,7 @@ ws.send(JSON.stringify(connectCommand));
 
 ws.on('message', (data) => {
 const message = JSON.parse(data.toString());
-console.log('[Received]:', message);
+console.log('[Received]:', message.SessionID, message.ImageType)
 
 // Step 1: Start enrolment after connection
 if (message.State === 'connected') {
@@ -210,75 +165,59 @@ if (message.State === 'connected') {
 
 // Step 2: When enrolment is completed
 if (message.State === 'enrolment') {
-  console.log('[✅ Enrolment Complete!]');
+  const convertToISO = async () => {
+    const base64Input =  message.Image;
+    // console.log("BASE64 INPUT", base64Input)
+    try {
+      const response = await axios.post('http://localhost:8080/convert', {
+        input: base64Input,
+        inputType: 'PNG',    // or 'WSQ', if that’s what your image is
+        outputType: 'ISO'      // or 'ANSI', depending on what you need
+      }, {
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      convertToISO();
+      console.log('[✅ Enrolment Complete!]');
+      console.log("BASE64 OUTPUT", response)
+      // return response.data.output;
+      
+      if (!response) throw new Error('No output in API response');
 
-  // Save fingerprint image (base64 JPEG → PNG)
-  if (message.Image) {
-    const imageType = message.ImageType || 'data:image/jpeg;base64';
-    const fullBase64Image = `${imageType},${message.Image}`;
-    
-    const binaryData = saveBase64AsPng(fullBase64Image);
-    console.log('[ℹ️  Binary PNG size]:', binaryData?.length || 'N/A');
+      // const outputPath = path.join(TEMPLATES_DIR, `fingerprint-${Date.now()}.iso`);
+      // fs.writeFileSync(outputPath, Buffer.from(base64Output, 'base64'));
 
-    // Step 3: Disconnect session
-    const disconnectCommand = {
-      SessionID: 'session-001',
-      Command: 'disconnect'
-    };
-    ws.send(JSON.stringify(disconnectCommand));
-  } else {
-    console.warn('[⚠️ No fingerprint image found in message]');
+    } catch (error) {
+      console.error('[❌ API conversion failed]:', error.message || error);
+    }
   }
+  
 
   if (message.EnrolmentState == 'enrolment:step:completed'){
     console.log("ENROLMENT COMPLETED!")
   }
 
   // Save ISO template (FingerprintTemplates array)
-  console.log("FInding ISO template in the folder")
-  function getLatestImagePath() {
-    const pngFiles = fs.readdirSync(IMAGES_DIR)
-      .filter(f => f.endsWith('.png')) // only PNG files
-      .map(f => ({
-        name: f,
-        time: fs.statSync(path.join(IMAGES_DIR, f)).mtimeMs
-      }))
-      .sort((a, b) => b.time - a.time); // newest first
 
-    if (!pngFiles.length) {
-      throw new Error('No fingerprint images found in images/');
-    }
-    console.log("Latest image path:", pngFiles[1].name);
-    return path.join(IMAGES_DIR, pngFiles[0].name);
+  // function getLatestImagePath() {
+  //   const pngFiles = fs.readdirSync(IMAGES_DIR)
+  //     .filter(f => f.endsWith('.png')) // only PNG files
+  //     .map(f => ({
+  //       name: f,
+  //       time: fs.statSync(path.join(IMAGES_DIR, f)).mtimeMs
+  //     }))
+  //     .sort((a, b) => b.time - a.time); // newest first
+
+  //   if (!pngFiles.length) {
+  //     throw new Error('No fingerprint images found in images/');
+  //   }
+  //   console.log("Latest image path:", pngFiles[1]);
+  //   return path.join(IMAGES_DIR, pngFiles[0].name);
     
-  }
-  const tempInputPath = getLatestImagePath();
-  const isoOutputPath = path.join(TEMPLATES_DIR, `fingerprint-${Date.now()}.iso`);
-
-  try {
-    execSync(`"C:\\Program Files\\Dermalog\\ImageToISO.exe" "${tempInputPath}" "${isoOutputPath}"`);
-    console.log('[✅] ISO template created:', isoOutputPath);
-  } catch (error) {
-    console.error('[❌] ISO conversion failed:', error.message);
-  }
-
-const imagePath = getLatestImagePath();
-console.log('[🖼️] Using latest fingerprint image:', imagePath);
-
-  if (Array.isArray(message.Fingerprints)) {
-    message.Fingerprints.forEach(fingerprint => {
-      const templates = fingerprint.FingerprintTemplates || [];
-      const isoTemplate = templates.find(t => t.TemplateType === 1); // 1 = ISO
-
-      if (isoTemplate?.TemplateData?.data) {
-        saveISOBuffer(isoTemplate.TemplateData.data, fingerprint.Position);
-      } else {
-        console.warn(`[⚠️ No ISO template found for position ${fingerprint.Position}]`);
-      }
-    });
-  } else {
-    console.warn('[⚠️ Fingerprints data missing in response]');
-  }
+  // }
+  // const tempInputPath = getLatestImagePath();
+  // const isoOutputPath = path.join(TEMPLATES_DIR, `fingerprint-${Date.now()}.iso`);
 
   
   // // Step 3: Disconnect session
@@ -286,8 +225,13 @@ console.log('[🖼️] Using latest fingerprint image:', imagePath);
     SessionID: 'session-001',
     Command: 'disconnect'
   };
-  ws.send(JSON.stringify(disconnectCommand));
-}
+
+  // const disconnectTimeout = setTimeout(() => {
+  //   console.log('[❌ Disconnect timeout]');
+  //   ws.send(JSON.stringify(disconnectCommand));
+  // }, 10000); // 10 seconds
+  // ws.send(JSON.stringify(disconnectCommand));
+  }
 });
 
 ws.on('error', (err) => {
