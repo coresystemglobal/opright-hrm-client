@@ -250,7 +250,7 @@ if (message.State === 'enrolment') {
       });
       convertToISO();
       console.log('[✅ Enrolment Complete!]');
-      console.log("BASE64 OUTPUT", response)
+      // console.log("BASE64 OUTPUT", response)
       // return response.data.output;
       
       if (!response) throw new Error('No output in API response');
