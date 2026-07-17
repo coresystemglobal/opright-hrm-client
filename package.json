@@ -4,14 +4,16 @@
   "description": "Biometric Scan",
   "main": "scan.js",
   "scripts": {
-    "start": "node src/capture.service.js"
+    "start": "node src/capture.server.js"
   },
   "author": "Stephen Oyeyemi",
   "license": "ISC",
   "dependencies": {
     "axios": "^1.9.0",
+    "fs": "^0.0.1-security",
     "node-hid": "^3.1.2",
+    "path": "^0.12.7",
     "winston": "^3.17.0",
-    "ws": "^8.18.1"
+    "ws": "^8.18.2"
   }
 }

@@ -1,96 +1,212 @@
 const WebSocket = require('ws');
-const winston = require('winston');
-const config = require('./config'); // Assuming your config file is in the same directory
+const fs = require('fs');
+const path = require('path');
+const axios = require('axios');
+const { execSync } = require('child_process');
 
-// Create a Winston logger (optional, for server-side logging)
-const logger = winston.createLogger({
-  level: 'info',
-  format: winston.format.json(),
-  transports: [
-    new winston.transports.Console({
-      handleExceptions: true,
-    }),
-    new winston.transports.File({ filename: 'server-error.log', level: 'error' }),
-    new winston.transports.File({ filename: 'server-combined.log' }),
-  ],
+// Ensure images directory exists
+const QUALITY_THRESHOLD = 60;
+const IMAGES_DIR = path.join(__dirname, 'images');
+const TEMPLATES_DIR = path.join(__dirname, 'templates');
+const isoFilePath = path.join(__dirname, 'iso')
+
+// 2. (Re)use your helper to save and read back the last-saved image
+function getLatestPngImage() {
+  const files = fs.readdirSync(IMAGES_DIR)
+    .filter(f => f.endsWith('.png'))
+    .map(f => ({ file: f, time: fs.statSync(path.join(IMAGES_DIR, f)).mtimeMs }))
+    .sort((a, b) => b.time - a.time);
+
+  if (!files.length) throw new Error('No PNG files found in images folder.');
+  return path.join(IMAGES_DIR, files[0].file);
+}
+
+// Create directories if they don't exist
+[IMAGES_DIR, TEMPLATES_DIR].forEach(dir => {
+if (!fs.existsSync(dir)) {
+  fs.mkdirSync(dir, { recursive: true });
+}
 });
 
-// WebSocket Server Setup
-const wss = new WebSocket.Server({
-  port: config.Servers.Server.Listener.port,
-  host: config.Servers.Server.Listener.ip,
-});
 
-// Handle WebSocket Connections
-wss.on('connection', (ws) => {
-  console.log('Client connected');
-  logger.info('Client connected');
+// Run the conversion
+// convertToISO();
 
-  // Handle incoming messages from clients
-  ws.on('message', (message) => {
-    console.log(`Received message => ${message}`);
-    logger.info(`Received message => ${message}`);
+/**
+ * Save base64 image as PNG
+ * @param {string} base64Str - Base64 encoded image string
+ * @param {string} [customPath] - Optional custom path, defaults to standard path
+ * @returns {Buffer} - Image buffer
+ */
 
-    try {
-      const jsonData = JSON.parse(message);
-      switch (jsonData.Command) {
-        case 'start':
-          handleStartCommand(jsonData);
-          break;
-        case 'scanNextFinger':
-          handleScanNextFingerCommand(jsonData);
-          break;
-        case 'stop':
-          handleStopCommand();
-          break;
-        default:
-          console.log('Unknown command received');
-          logger.info('Unknown command received');
-      }
-    } catch (error) {
-      console.error('Error parsing JSON:', error);
-      logger.error(`Error parsing JSON: ${error.message}`);
+function saveBase64AsPng(base64Str, customPath = null) {
+  const base64Data = base64Str.replace(/^data:image\/jpeg;base64,/i, '');
+  
+  try {
+    const buffer = Buffer.from(base64Data, 'base64');
+    const filePath = customPath || path.join(__dirname, 'images', `fingerprint-${Date.now()}.txt`);
+    
+    // Ensure directory exists
+    const directory = path.dirname(filePath);
+    if (!fs.existsSync(directory)) {
+      fs.mkdirSync(directory, { recursive: true });
     }
-  });
 
-  // Handle errors
-  ws.on('error', (error) => {
-    console.error('Error occurred:', error);
-    logger.error(`Error occurred (Code: ${error.code}): ${error.message}`);
-  });
+    fs.writeFileSync(filePath, buffer);
+    console.log(`[✅ Saved TXT]: ${filePath}`);
+    return buffer;
+  } catch (error) {
+    console.error('[❌ TXT Save Error]:', error);
+    return null;
+  }
+}
 
-  // Handle connection close
-  ws.on('close', () => {
-    console.log('Client disconnected');
-    logger.info('Client disconnected');
-  });
+
+/**
+ * Save ISO template buffer to file
+ * @param {Array|Buffer} templateData - Template data to save
+ * @param {number} [position=1] - Finger position
+ * @returns {string} - Path of saved file
+ */
+function saveISOBuffer(templateData, position = 1) {
+// Ensure templateData is a buffer
+  const buffer = Buffer.isBuffer(templateData) 
+    ? templateData 
+    : Buffer.from(templateData);
+
+  // Create unique filename with timestamp and position
+  const isoFilePath = path.join(
+    TEMPLATES_DIR, 
+    `fingerprint-pos-${position}-${Date.now()}.iso`
+  );
+
+  try {
+    // const saveISOBuffer
+    fs.writeFileSync(isoFilePath, buffer);
+    console.log(`[✅ Saved ISO Template]: ${isoFilePath}`);
+    return isoFilePath;
+  } catch (error) {
+    console.error('[❌ ISO Save Error]:', error);
+    return null;
+  }
+}
+
+// WebSocket Connection Setup
+const ws = new WebSocket('ws://localhost:2017/Fingerenrolment');
+
+ws.on('open', () => {
+console.log('[Connected to device]');
+
+const connectCommand = {
+  SessionID: 'session-001',
+  Command: 'connect'
+};
+ws.send(JSON.stringify(connectCommand));
 });
 
-// Command Handlers
-function handleStartCommand(data) {
-  console.log('Start command received with configuration:', data.Configuration);
-  logger.info('Start command received with configuration:', data.Configuration);
-  // Implement your start command logic here
-  // For demonstration, send a mock response back to the client
-  const response = {
-    scanQuality: 90, // Mock scan quality
-  };
-  ws.send(JSON.stringify(response));
+ws.on('message', (data) => {
+const message = JSON.parse(data.toString());
+console.log('[Received]:', message)
+
+// Step 1: Start enrolment after connection
+if (message.State === 'connected') {
+
+  setTimeout(() => {
+    const startCommand = {
+      SessionID: 'session-001',
+      Command: 'start',
+      Configuration: {
+        Version: '3.1.0',
+        QualityAlgorithm: 'nfiq2',
+        DuplicateCheck: true,
+        SequenceCheck: false,
+        UseImageService: false,
+        ImageServiceUrl: '',
+        Sequences: [
+          {
+            ImpressionType: 'LivescanPlain',
+            Positions: [1] // Right Thumb
+          }
+        ],
+        DeviceSettings: {
+          Name: 'ZF1',
+          UseLEDs: true,
+          FakeDetection: false,
+          Contamination: false
+        },
+        EnrolmentSettings: {
+          ControlFingerThreshold: 20,
+          Plain: {
+            DuplicationThreshold: 30,
+            ShowBoundingBox: true,
+            ShowInformationinBox: true,
+            MaxDuration: 10,
+            MaxQualityThumb: 40,
+            MinQualityThumb: 20
+          }
+        }
+      }
+    };
+
+    ws.send(JSON.stringify(startCommand));
+    console.log('[Sent]: start command');
+  }, 2000);
 }
 
-function handleScanNextFingerCommand(data) {
-  console.log('Scan next finger command received for finger:', data.Finger);
-  logger.info('Scan next finger command received for finger:', data.Finger);
-  // Implement your scan next finger command logic here
-  // For demonstration, send a mock response back to the client
-  const response = {
-    fingerprint: 'Mock Fingerprint Data', // Mock fingerprint data
-  };
-  ws.send(JSON.stringify(response));
-}
+// Step 2: When enrolment is completed
+if (message.State === 'enrolment') {
+  const convertToISO = async () => {
+    const base64Input =  message.Image;
+    console.log("BASE64 INPUT", base64Input)
+    try {
+      const response = await axios.post('http://localhost:8080/convert', {
+        input: base64Input,
+        inputType: 'PNG',    // or 'WSQ', if that’s what your image is
+        outputType: 'ISO'      // or 'ANSI', depending on what you need
+      }, {
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      convertToISO();
+      console.log('[✅ Enrolment Complete!]');
+      console.log("BASE64 OUTPUT", response)
+      // return response.data.output;
+      
+      if (!response) throw new Error('No output in API response');
 
-function handleStopCommand() {
-  console.log('Stop command received');
-  logger.info('Stop command received');
-  // Implement your stop command logic here
-}
+      // const outputPath = path.join(TEMPLATES_DIR, fingerprint-${Date.now()}.iso);
+      // fs.writeFileSync(outputPath, Buffer.from(base64Output, 'base64'));
+
+    } catch (error) {
+      console.error('[❌ API conversion failed]:', error.message || error);
+    }
+  }
+  
+
+  if (message.EnrolmentState == 'enrolment:step:completed'){
+    console.log("ENROLMENT COMPLETED!")
+  }
+
+  
+  // // Step 3: Disconnect session
+  const disconnectCommand = {
+    SessionID: 'session-001',
+    Command: 'disconnect'
+  };
+
+  const disconnectTimeout = setTimeout(() => {
+    console.log('[❌ Disconnect timeout]');
+    ws.send(JSON.stringify(disconnectCommand));
+  }, 10000); // 10 seconds
+  ws.send(JSON.stringify(disconnectCommand));
+  }
+});
+
+ws.on('error', (err) => {
+console.error('[WebSocket Error]:', err.message);
+});
+
+ws.on('close', () => {
+console.log('[WebSocket Closed]');
+});
