@@ -1,19 +1,16 @@
 {
-  "name": "scan",
+  "name": "hrms-client",
   "version": "1.0.0",
   "description": "Biometric Scan",
   "main": "scan.js",
-  "scripts": {
-    "start": "node src/capture.server.js"
+  "github": {
+    "owner": "Stephen Oyeyemi",
+    "project": "hrms",
+    "repo": "hhttps://github.com/stevesdiary/hrm-client.git"
   },
   "author": "Stephen Oyeyemi",
   "license": "ISC",
   "dependencies": {
-    "axios": "^1.9.0",
-    "fs": "^0.0.1-security",
-    "node-hid": "^3.1.2",
-    "path": "^0.12.7",
-    "winston": "^3.17.0",
-    "ws": "^8.18.2"
+    "express": "^5.2.1"
   }
 }
