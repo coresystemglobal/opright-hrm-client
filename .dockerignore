@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+coverage
+.git
+.github
+.env
+.env.*
+!.env.example
+*.log
+**/.DS_Store
+.idea
+.vscode
+tsconfig.tsbuildinfo
+design
