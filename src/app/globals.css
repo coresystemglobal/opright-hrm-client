@@ -1,0 +1,387 @@
+@import "tailwindcss";
+/*
+ * Note: the design's named spacing (md = 16px, lg = 24px, ...) shadows
+ * Tailwind's container scale, so use max-w-[28rem] rather than max-w-md.
+ */
+@plugin "@tailwindcss/forms";
+
+/* Stitch screens toggle dark mode with a `dark` class on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Opright HRM design tokens, taken from the Stitch design system
+ * Utilities reference these variables, so the `.dark`
+ * block below re-themes every screen without touching markup.
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-headline: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display-mobile: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display-lg: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display-lg-mobile: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-title-1: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-title-2: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-title-3: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-footnote: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-label-caps: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --text-display: 34px;
+  --text-display--line-height: 41px;
+  --text-display--letter-spacing: -0.4px;
+  --text-display--font-weight: 700;
+  --text-display-lg: 34px;
+  --text-display-lg--line-height: 41px;
+  --text-display-lg--letter-spacing: -0.4px;
+  --text-display-lg--font-weight: 700;
+  --text-display-mobile: 28px;
+  --text-display-mobile--line-height: 34px;
+  --text-display-mobile--font-weight: 700;
+  --text-display-lg-mobile: 28px;
+  --text-display-lg-mobile--line-height: 34px;
+  --text-display-lg-mobile--letter-spacing: -0.4px;
+  --text-display-lg-mobile--font-weight: 700;
+  --text-title-1: 28px;
+  --text-title-1--line-height: 34px;
+  --text-title-1--letter-spacing: -0.4px;
+  --text-title-1--font-weight: 700;
+  --text-title-2: 22px;
+  --text-title-2--line-height: 28px;
+  --text-title-2--letter-spacing: -0.3px;
+  --text-title-2--font-weight: 600;
+  --text-title-3: 20px;
+  --text-title-3--line-height: 25px;
+  --text-title-3--letter-spacing: -0.3px;
+  --text-title-3--font-weight: 600;
+  --text-headline: 17px;
+  --text-headline--line-height: 22px;
+  --text-headline--letter-spacing: -0.2px;
+  --text-headline--font-weight: 600;
+  --text-body: 17px;
+  --text-body--line-height: 22px;
+  --text-body--letter-spacing: -0.2px;
+  --text-body--font-weight: 400;
+  --text-footnote: 13px;
+  --text-footnote--line-height: 18px;
+  --text-footnote--letter-spacing: 0px;
+  --text-footnote--font-weight: 400;
+  --text-label-caps: 11px;
+  --text-label-caps--line-height: 16px;
+  --text-label-caps--letter-spacing: 0.5px;
+  --text-label-caps--font-weight: 600;
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-base: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+  --spacing-gutter: 16px;
+  --spacing-margin-mobile: 16px;
+  --spacing-margin-desktop: 32px;
+
+  --shadow-level-1: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-level-2: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --shadow-level-3: 0 8px 24px rgba(0, 0, 0, 0.15);
+
+  --animate-fade-in-up: fade-in-up 0.5s ease-out forwards;
+  --animate-scale-fade-in: scale-fade-in 0.6s ease-out forwards;
+  --animate-pulse-dot: pulse-dot 1.5s ease-in-out infinite;
+
+  --color-background: #faf8ff;
+  --color-on-background: #191b24;
+  --color-surface: #faf8ff;
+  --color-surface-dim: #d8d9e6;
+  --color-surface-bright: #faf8ff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f2f3ff;
+  --color-surface-container: #ecedfa;
+  --color-surface-container-high: #e6e7f4;
+  --color-surface-container-highest: #e1e2ee;
+  --color-surface-variant: #e1e2ee;
+  --color-surface-tint: #0054d6;
+  --color-on-surface: #191b24;
+  --color-on-surface-variant: #424656;
+  --color-inverse-surface: #2e303a;
+  --color-inverse-on-surface: #eff0fd;
+  --color-outline: #727687;
+  --color-outline-variant: #c2c6d8;
+  --color-primary: #0050cb;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #0066ff;
+  --color-on-primary-container: #f8f7ff;
+  --color-inverse-primary: #b3c5ff;
+  --color-primary-fixed: #dae1ff;
+  --color-primary-fixed-dim: #b3c5ff;
+  --color-on-primary-fixed: #001849;
+  --color-on-primary-fixed-variant: #003fa4;
+  --color-secondary: #006687;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #60cdff;
+  --color-on-secondary-container: #005572;
+  --color-secondary-fixed: #c1e8ff;
+  --color-secondary-fixed-dim: #74d1ff;
+  --color-on-secondary-fixed: #001e2b;
+  --color-on-secondary-fixed-variant: #004d67;
+  --color-tertiary: #a33200;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #cc4204;
+  --color-on-tertiary-container: #fff6f4;
+  --color-tertiary-fixed: #ffdbd0;
+  --color-tertiary-fixed-dim: #ffb59d;
+  --color-on-tertiary-fixed: #390c00;
+  --color-on-tertiary-fixed-variant: #832600;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+  --color-success: #34c759;
+  --color-warning: #ff9500;
+  --color-info: #5ac8fa;
+  --color-tenant-primary: var(--primary-custom, #0066ff);
+  --color-surface-elevated: #ffffff;
+  --color-surface-overlay: #f2f2f7;
+
+  /* Data-viz categorical palette (validated order, see dataviz skill palette.md). Marks only, never text. */
+  --color-series-1: #2a78d6;
+  --color-series-2: #eb6834;
+  --color-series-3: #1baf7a;
+  --color-series-4: #eda100;
+  --color-series-5: #e87ba4;
+  --color-series-6: #008300;
+  --color-series-7: #4a3aa7;
+  --color-series-8: #e34948;
+  --color-chart-grid: #e6e7f4;
+}
+
+/* "Opright HRM High-Performance" dark palette from Stitch. */
+.dark {
+  color-scheme: dark;
+  --color-background: #000000;
+  --color-on-background: #e2e2e2;
+  --color-surface: #1c1c1e;
+  --color-surface-dim: #000000;
+  --color-surface-bright: #2c2c2e;
+  --color-surface-container-lowest: #1c1c1e;
+  --color-surface-container-low: #202022;
+  --color-surface-container: #242426;
+  --color-surface-container-high: #2c2c2e;
+  --color-surface-container-highest: #353537;
+  --color-surface-variant: #2c2c2e;
+  --color-surface-tint: #0a84ff;
+  --color-on-surface: #e2e2e2;
+  --color-on-surface-variant: #c0c6d6;
+  --color-inverse-surface: #e2e2e2;
+  --color-inverse-on-surface: #303030;
+  --color-outline: #8b91a0;
+  --color-outline-variant: #414754;
+  --color-primary: #4d9fff;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #0a84ff;
+  --color-on-primary-container: #ffffff;
+  --color-inverse-primary: #005db8;
+  --color-primary-fixed: #d6e3ff;
+  --color-primary-fixed-dim: #aac7ff;
+  --color-on-primary-fixed: #001b3e;
+  --color-on-primary-fixed-variant: #00468d;
+  --color-secondary: #64d2ff;
+  --color-on-secondary: #003547;
+  --color-secondary-container: #1e4a5c;
+  --color-on-secondary-container: #c1e8ff;
+  --color-tertiary: #ffb59d;
+  --color-on-tertiary: #5c1900;
+  --color-tertiary-container: #832600;
+  --color-on-tertiary-container: #ffdbd0;
+  --color-error: #ff453a;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+  --color-success: #30d158;
+  --color-warning: #ff9f0a;
+  --color-info: #64d2ff;
+  --color-tenant-primary: var(--primary-custom, #0a84ff);
+  --color-surface-elevated: #1c1c1e;
+  --color-surface-overlay: #2c2c2e;
+  --color-series-1: #3987e5;
+  --color-series-2: #d95926;
+  --color-series-3: #199e70;
+  --color-series-4: #c98500;
+  --color-series-5: #d55181;
+  --color-series-6: #008300;
+  --color-series-7: #9085e9;
+  --color-series-8: #e66767;
+  --color-chart-grid: #2c2c2e;
+}
+
+@keyframes fade-in-up {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes scale-fade-in {
+  0% { opacity: 0; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-on-background);
+    font-family: var(--font-body);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background-color: var(--color-surface-variant); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--color-outline-variant); }
+}
+
+/* Material Symbols, self-hosted. Kept in the base layer so utilities such as
+   `hidden` or `text-[20px]` still win, as they did in the Stitch output. */
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("/fonts/material-symbols-outlined.woff2") format("woff2");
+}
+@layer base {
+  .material-symbols-outlined {
+    font-family: "Material Symbols Outlined";
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-block;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-feature-settings: "liga";
+    font-feature-settings: "liga";
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+    user-select: none;
+  }
+}
+.material-symbols-outlined[data-weight="fill"],
+.material-symbols-outlined.fill,
+.material-symbols-outlined.filled,
+.icon-fill,
+.icon-filled,
+.fill-icon,
+.filled-icon {
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+/* Shared surface helpers used across many screens. */
+.card-shadow { box-shadow: var(--shadow-level-1); }
+.card-border { border: 1px solid color-mix(in srgb, var(--color-outline-variant) 50%, transparent); }
+.glass-card,
+.glass-panel {
+  background: color-mix(in srgb, var(--color-surface-container-lowest) 70%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.hide-scrollbar,
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ── Motion ──────────────────────────────────────────────────────────────────
+ * Entrance, hover and press animations layered on the Stitch screens.
+ * Driven by components/motion/Motion.tsx; all disabled for reduced motion.
+ */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes motion-ripple {
+  to { transform: scale(1); opacity: 0; }
+}
+
+.page-enter { animation: page-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Cards lift gently under the pointer. */
+.card-shadow:hover {
+  translate: 0 -2px;
+  box-shadow: var(--shadow-level-2);
+}
+.card-shadow { transition: translate 0.25s ease, box-shadow 0.25s ease; }
+
+/* Tactile press on buttons and nav links. */
+#content button:not(:disabled),
+#content a[class*="bg-"],
+nav[aria-label="Main"] a {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 0.18s;
+}
+#content button:not(:disabled):active,
+#content a[class*="bg-"]:active { transform: scale(0.97); }
+
+tbody tr { transition: background-color 0.15s ease; }
+tbody tr:hover { background-color: color-mix(in srgb, var(--color-primary) 4%, transparent); }
+
+.motion-ripple {
+  z-index: 80;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.25;
+  transform: scale(0);
+  pointer-events: none;
+  animation: motion-ripple 0.65s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.toast-in { animation: toast-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Breathing halo behind the clock-in button. */
+@keyframes clock-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.45); }
+  70% { box-shadow: 0 0 0 22px rgba(52, 199, 89, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0); }
+}
+.clock-pulse { animation: clock-pulse 2.2s ease-out infinite; }
+
+/* Skeleton shimmer (design system: surface → overlay gradient, radius matches the component). */
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--color-surface-container-high) 25%, var(--color-surface-container-highest) 50%, var(--color-surface-container-high) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+/* Printing: when a page marks a region with [data-print], print only that region. */
+@media print {
+  body:has([data-print]) * { visibility: hidden; }
+  [data-print], [data-print] * { visibility: visible; }
+  [data-print] { position: absolute; inset: 0 auto auto 0; width: 100%; box-shadow: none !important; border: none !important; }
+  nav[aria-label="Main"], header.sticky { display: none !important; }
+}
