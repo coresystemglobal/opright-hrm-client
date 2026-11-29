@@ -1,0 +1,59 @@
+/* Org chart connectors: each level is a row of branches joined by hairlines. */
+.org-tree,
+.org-children {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.org-children {
+  position: relative;
+  padding-top: 32px;
+}
+.org-branch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* Vertical line down from a parent to its children row. */
+.org-children::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 16px;
+  border-left: 1px solid var(--color-outline-variant);
+}
+/* Vertical stub from the shared rail up into each child. */
+.org-children > .org-branch::before {
+  content: "";
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  height: 16px;
+  border-left: 1px solid var(--color-outline-variant);
+}
+/* Horizontal rail across siblings (clipped at the first and last child). */
+.org-children > .org-branch::after {
+  content: "";
+  position: absolute;
+  top: -16px;
+  left: -12px;
+  right: -12px;
+  border-top: 1px solid var(--color-outline-variant);
+}
+.org-children > .org-branch:first-child::after { left: 50%; }
+.org-children > .org-branch:last-child::after { right: 50%; }
+.org-children > .org-branch:only-child::after { display: none; }
+
+.org-node {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.org-node:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-primary-container);
+  box-shadow: var(--shadow-level-2);
+}
