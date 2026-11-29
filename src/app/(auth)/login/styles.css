@@ -1,0 +1,40 @@
+/* Screen-specific styles ported from Stitch screen login */
+
+.stagger-1 {
+  animation-delay: 100ms;
+}
+
+.stagger-2 {
+  animation-delay: 200ms;
+}
+
+.stagger-3 {
+  animation-delay: 300ms;
+}
+
+.stagger-4 {
+  animation-delay: 400ms;
+}
+
+.stagger-5 {
+  animation-delay: 500ms;
+}
+
+.floating-input:focus-within label,
+.floating-input input:not(:placeholder-shown) + label {
+  transform: translateY(-120%) scale(0.85);
+  color: var(--color-primary);
+}
+
+.bg-gradient-brand {
+  background: linear-gradient(135deg, #0066ff 0%, #004dcc 100%);
+}
+
+/* Error feedback: a short horizontal shake. */
+@keyframes shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+.shake { animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }

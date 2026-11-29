@@ -1,0 +1,164 @@
+/* Screen-specific styles ported from Stitch screen create-account */
+
+.wizard-card {
+  background: var(--color-surface-container-lowest);
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 480px;
+  padding: 32px;
+  overflow: hidden;
+  position: relative;
+}
+
+.step-container {
+  display: flex;
+  width: 300%;
+  transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.step {
+  width: 33.333%;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+.progress-bar-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+  position: relative;
+}
+
+.progress-bar-container::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--color-surface-variant);
+  z-index: 0;
+  transform: translateY(-50%);
+}
+
+.progress-step {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--color-surface-variant);
+  color: var(--color-on-surface-variant);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 1;
+  transition: all 0.3s ease;
+  border: 2px solid var(--color-surface-container-lowest);
+}
+
+.progress-step.active {
+  background-color: #0066ff;
+  color: #ffffff;
+}
+
+.progress-step.completed {
+  background-color: #0050cb;
+  color: #ffffff;
+}
+
+.input-group {
+  margin-bottom: 20px;
+}
+
+.input-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--color-on-surface);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 8px;
+  font-size: 17px;
+  color: var(--color-on-surface);
+  background-color: var(--color-surface-container-lowest);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #0066ff;
+  box-shadow: 0 0 0 2px rgba(0, 102, 255, 0.2);
+}
+
+.password-strength-bar {
+  height: 4px;
+  background-color: var(--color-surface-variant);
+  border-radius: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+  display: flex;
+}
+
+.password-strength-fill {
+  height: 100%;
+  width: 0%;
+  background-color: #ba1a1a;
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+
+.btn-primary {
+  background-color: #0066ff;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 24px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  transition: background-color 0.2s;
+  margin-top: 24px;
+}
+
+.btn-primary:hover {
+  background-color: #0050cb;
+}
+
+/* Filled track behind the step dots. */
+.progress-fill {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 2px;
+  background: var(--color-primary-container);
+  transform: translateY(-50%);
+  transition: width 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.progress-step.active { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary-container) 20%, transparent); }
+
+.btn-primary:disabled { opacity: 0.7; cursor: progress; }
+.btn-secondary { background-color: var(--color-surface-variant); color: var(--color-on-surface-variant); }
+.btn-secondary:hover { background-color: var(--color-outline-variant); }
+
+@keyframes pop-in {
+  0% { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pop-in { display: inline-block; animation: pop-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both; }
+
+@keyframes shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+.shake { animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
