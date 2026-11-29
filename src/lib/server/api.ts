@@ -3,6 +3,7 @@ import { forwardedFor } from "./request-guard";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ACCESS_COOKIE, BACKEND_URL } from "./session";
+import { adaptApiResponse } from "../normalize";
 
 export class ServerApiError extends Error {
   constructor(
@@ -38,7 +39,7 @@ export async function serverApi<T>(path: string, init: RequestInit = {}): Promis
     const message = Array.isArray(body?.message) ? body.message.join(" ") : body?.message;
     throw new ServerApiError(message ?? `Request failed (${res.status})`, res.status);
   }
-  return body as T;
+  return adaptApiResponse(path, body) as T;
 }
 
 /** Like serverApi, but resolves to `fallback` on 403/404 (e.g. a screen the user's role can't load). */
@@ -52,7 +53,7 @@ export async function serverApiOr<T>(path: string, fallback: T): Promise<T> {
 }
 
 export type Session = {
-  user: { id: string; email: string; role: string; tenantId: string };
+  user: { id: string; email: string; role: string; tenantId: string; firstName?: string | null; lastName?: string | null; avatarUrl?: string | null };
   employee: { id: string; firstName: string; lastName: string; jobTitle: string; avatarUrl: string | null } | null;
 };
 
@@ -63,5 +64,8 @@ export async function getSession(): Promise<Session> {
   return { user, employee };
 }
 
-export const isHrRole = (role: string) => role === "ADMIN" || role === "HR_ADMIN";
+/** The leave requests a viewer decides: everyone's for ADMIN / HR_MANAGER, their direct reports' for everyone else. */
+export const leaveQueuePath = (role: string, query = "") => `api/v1/leave/requests/${role === "ADMIN" || role === "HR_MANAGER" ? "all" : "team"}${query}`;
+
+export const isHrRole = (role: string) => ["ADMIN", "HR_MANAGER", "HR_OFFICER"].includes(role);
 export const isManagerRole = (role: string) => isHrRole(role) || role === "MANAGER" || role === "HIRING_MANAGER";
