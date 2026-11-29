@@ -1,0 +1,23 @@
+/* Screen-specific styles ported from Stitch screen interactive-welcome-tour */
+
+.confetti {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background-color: #0066FF;
+  opacity: 0;
+  animation: fall 3s ease-in-out infinite;
+}
+
+@keyframes fall {
+      0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+.fade-content {
+  transition: opacity 0.2s ease-in-out;
+}
+
+#spotlight-mask-circle {
+  transition: all 0.3s ease-in-out;
+}
